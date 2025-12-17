@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Input Station</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="input-page">
+    <header>
+        <h1>🗑️ Waste Logging Station</h1>
+        <p>Simulate logging discarded food waste.</p>
+    </header>
+
+    <main class="container">
+        <div id="input-form">
+            <label for="plate-id">Plate ID / User Code (Optional)</label>
+            <input type="text" id="plate-id" value="USER-404" required>
+
+            <label for="category">Food Item Wasted</label>
+            <select id="category" required>
+                <option value="Rice">Rice</option>
+                <option value="Bread/Roti">Bread/Roti</option>
+                <option value="Vegetable">Vegetable Curry</option>
+                <option value="Meat">Meat/Protein</option>
+                <option value="Dessert">Dessert</option>
+            </select>
+
+            <label for="weight">Waste Weight (grams)</label>
+            <input type="number" id="weight" value="150" min="1" required>
+
+            <button onclick="logWaste()">Log Waste Data</button>
+        </div>
+        <p id="message" style="margin-top: 20px; font-weight: bold;"></p>
+        <p><a href="index.html">Go to Manager Dashboard</a></p>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'canteenWasteData';
+
+        function logWaste() {
+            const plateId = document.getElementById('plate-id').value;
+            const category = document.getElementById('category').value;
+            const weight = parseFloat(document.getElementById('weight').value);
+            const messageEl = document.getElementById('message');
+
+            if (isNaN(weight) || weight <= 0) {
+                messageEl.textContent = "Please enter a valid waste weight.";
+                messageEl.style.color = 'red';
+                return;
+            }
+
+            const wasteEntry = {
+                plateId: plateId,
+                category: category,
+                weight: weight, // in grams
+                timestamp: new Date().toISOString()
+            };
+
+            // Retrieve existing data or initialize an empty array
+            let storedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            
+            // Add new entry
+            storedData.push(wasteEntry);
+            
+            // Save updated data to Local Storage
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(storedData));
+
+            messageEl.textContent = `✅ Successfully logged ${weight}g of ${category} waste!`;
+            messageEl.style.color = 'green';
+            
+            // Clear or reset inputs for next log (optional)
+            document.getElementById('weight').value = 50; 
+            document.getElementById('plate-id').value = 'USER-' + Math.floor(Math.random() * 900 + 100);
+        }
+
+        // Initialize with a random user ID for quick demo
+        window.onload = () => {
+             document.getElementById('plate-id').value = 'USER-' + Math.floor(Math.random() * 900 + 100);
+        };
+    </script>
+</body>
+</html>

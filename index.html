@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canteen Intelligence Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>📊 Canteen Intelligence Dashboard</h1>
+        <p>Smart Zero-Waste Management System</p>
+    </header>
+
+    <main class="container">
+        <div id="kpi-grid">
+            <div class="kpi-card total-waste">
+                <h2>Total Waste Today</h2>
+                <p id="total-waste-display">0.0 kg</p>
+            </div>
+            <div class="kpi-card reduction-target">
+                <h2>Reduction Target</h2>
+                <p>15% vs Baseline</p>
+            </div>
+            <div class="kpi-card alert-status">
+                <h2>Waste Alert Status</h2>
+                <p id="alert-display" class="status-ok">STATUS: OK</p>
+            </div>
+        </div>
+
+        <section class="chart-section">
+            <h2>Top Wasted Categories (By Weight)</h2>
+            <canvas id="wasteChart"></canvas>
+        </section>
+
+        <section class="suggestions">
+            <h2>🍴 Actionable Intelligence</h2>
+            <p id="suggestions-text">No immediate action needed. Monitor 'Rice' waste closely.</p>
+        </section>
+
+        <p><a href="input.html">Go to Waste Input Station</a></p>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'canteenWasteData';
+        let wasteChart; // To hold the Chart.js instance
+
+        function loadAndDisplayData() {
+            const storedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            
+            // --- 1. Calculate Total Waste and Category Breakdown ---
+            let totalWeight = 0;
+            const categoryMap = {};
+
+            storedData.forEach(entry => {
+                totalWeight += entry.weight;
+                categoryMap[entry.category] = (categoryMap[entry.category] || 0) + entry.weight;
+            });
+
+            // --- 2. Update KPI Displays ---
+            document.getElementById('total-waste-display').textContent = 
+                `${(totalWeight / 1000).toFixed(2)} kg`; // Convert grams to kg
+
+            // --- 3. Update Alert Status and Suggestions ---
+            const totalKg = totalWeight / 1000;
+            const alertEl = document.getElementById('alert-display');
+            const suggestionsEl = document.getElementById('suggestions-text');
+
+            if (totalKg > 15) { // Arbitrary high threshold for demo
+                alertEl.textContent = "ALERT: HIGH WASTE VOLUME";
+                alertEl.className = 'status-alert';
+                suggestionsEl.textContent = "URGENT: Waste exceeded 15kg. Review 'Rice' portion sizes immediately to reduce costs.";
+            } else {
+                alertEl.textContent = "STATUS: OK";
+                alertEl.className = 'status-ok';
+                suggestionsEl.textContent = `No immediate action needed. Total waste is manageable at ${totalKg.toFixed(2)}kg.`;
+            }
+
+            // --- 4. Prepare and Render Chart ---
+            const categories = Object.keys(categoryMap);
+            const weights = Object.values(categoryMap);
+
+            renderChart(categories, weights);
+        }
+
+        function renderChart(labels, data) {
+            const ctx = document.getElementById('wasteChart').getContext('2d');
+            
+            // Destroy previous chart instance to avoid conflicts
+            if (wasteChart) {
+                wasteChart.destroy();
+            }
+
+            wasteChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Weight (grams)',
+                        data: data,
+                        backgroundColor: [
+                            '#FF6384',
+                            '#36A2EB',
+                            '#FFCE56',
+                            '#4BC0C0',
+                            '#9966FF'
+                        ],
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Waste Breakdown'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load data when the page loads
+        window.onload = loadAndDisplayData;
+        
+        // Auto-refresh for a dynamic hackathon demo effect
+        setInterval(loadAndDisplayData, 60000); // Refreshes data every 5 seconds
+    </script>
+</body>
+</html>
